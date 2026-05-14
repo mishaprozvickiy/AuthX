@@ -2,21 +2,20 @@ from schemas.login import SLogin
 from schemas.task import STask
 from models.login import LoginOrm
 from models.task import TaskOrm
-from database import drop_tables, create_tables
+from database import Model, drop_tables, create_tables
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import DeclarativeBase
 from sqlalchemy import select, delete
 from pydantic import BaseModel
 
 
 class AdminRepository:
     @staticmethod
-    async def _delete_table(orm: DeclarativeBase, session: AsyncSession):
+    async def _delete_table(orm: type[Model], session: AsyncSession):
         query = delete(orm)
         await session.execute(query)
 
     @staticmethod
-    async def _get_table(orm: DeclarativeBase, schema: BaseModel, session: AsyncSession):
+    async def _get_table(orm: type[Model], schema: type[BaseModel], session: AsyncSession):
         query = select(orm)
         result = await session.execute(query)
         records_model = result.scalars().all()

@@ -12,9 +12,10 @@ router = APIRouter(prefix="/auth", tags=["Auth"])
 @router.post("/register")
 async def register(
         credentials: Annotated[SLoginGet, Depends()],
+        response: Response,
         session: AsyncSession = Depends(get_session)
 ) -> dict:
-    result = await LoginRepository.register(credentials, session)
+    result = await LoginRepository.register(credentials, response, session)
     return result
 
 @router.post("/login")

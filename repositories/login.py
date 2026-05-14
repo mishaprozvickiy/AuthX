@@ -14,9 +14,9 @@ class LoginRepository:
     async def register(
             cls,
             credentials: SLoginGet,
+            response: Response,
             session: AsyncSession
     ) -> dict:
-        # TODO: при регистрации должна происходить авторизация + невозможность регистрации, если авторизован
         query = select(LoginOrm).where(LoginOrm.username == credentials.username)
         result = await session.execute(query)
         user_model = result.scalars().one_or_none()
@@ -24,7 +24,8 @@ class LoginRepository:
         if user_model is not None:
             raise USERNAME_EXISTS_EXCEPTION
 
-        hashed_password = bcrypt.hashpw(credentials.password.encode(), bcrypt.gensalt())
+        password = credentials.password
+        hashed_password = bcrypt.hashpw(password.encode(), bcrypt.gensalt())
         credentials.password = hashed_password.decode()
 
         creds_json = credentials.model_dump()
@@ -32,6 +33,9 @@ class LoginRepository:
 
         session.add(user_model)
         await session.commit()
+
+        credentials.password = password
+        await cls.login(credentials, response, session)
 
         return {"status": "ok"}
 
@@ -53,7 +57,6 @@ class LoginRepository:
 
             return {"status": "ok"}
 
-        # TODO: проверка, есть ли уже куки access и refresh токенов, если да, то raise
         query = select(LoginOrm).where(LoginOrm.username == credentials.username)
         result = await session.execute(query)
         user_model = result.scalars().one_or_none()
